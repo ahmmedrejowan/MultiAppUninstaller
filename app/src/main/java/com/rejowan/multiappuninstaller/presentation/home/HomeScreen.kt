@@ -18,6 +18,8 @@
 
 package com.rejowan.multiappuninstaller.presentation.home
 
+import com.rejowan.multiappuninstaller.utils.has
+import com.rejowan.multiappuninstaller.utils.stillInstalled
 import com.rejowan.multiappuninstaller.utils.appsToUninstall
 import android.Manifest
 import android.app.Activity
@@ -338,40 +340,9 @@ fun HomeScreen(
                             Timber.d("║ Succeeded (tracked by BroadcastReceiver): $succeededPackages")
                             Timber.d("║ Succeeded count: $succeededCount")
 
-                            // Find apps that were NOT in succeededPackages
-                            val potentiallyFailed = originalQueueSnapshot.filter { it !in succeededPackages }
-                            Timber.d("║ Potentially failed (not tracked): $potentiallyFailed")
-
-                            // Verify what's actually still installed
-                            val stillInstalled = mutableListOf<String>()
-                            Timber.d("║ Querying PackageManager for final verification:")
-
-                            potentiallyFailed.forEach { packageName ->
-                                val isInstalled = try {
-                                    pm.getApplicationInfo(packageName, 0)
-                                    Timber.d("║   ❌ $packageName - Still installed (FAILED)")
-                                    true
-                                } catch (_: PackageManager.NameNotFoundException) {
-                                    Timber.d("║   ✅ $packageName - Actually was uninstalled (BroadcastReceiver missed it)")
-                                    false
-                                }
-
-                                if (isInstalled) {
-                                    stillInstalled.add(packageName)
-                                }
-                            }
-
-                            // Final counts based on PackageManager truth
-                            failedPackages = stillInstalled
-                            val actualSucceeded = originalQueueSnapshot.size - stillInstalled.size
-                            succeededCount = actualSucceeded
-
-                            Timber.d("║ Final verified counts:")
-                            Timber.d("║   Total selected: ${originalQueueSnapshot.size}")
-                            Timber.d("║   Succeeded (verified): $succeededCount")
-                            Timber.d("║   Failed (verified): ${failedPackages.size}")
-                            Timber.d("║   Failed packages: $failedPackages")
-
+                            // Count only what the phone says is gone
+                            failedPackages = stillInstalled(originalQueueSnapshot, pm::has)
+                            succeededCount = originalQueueSnapshot.size - failedPackages.size
                             isUninstalling = false
                             isSelecting = false
                             selectedApps = emptySet()
@@ -410,7 +381,8 @@ fun HomeScreen(
                 Timber.d("║ ❌ USER PRESSED BACK DURING UNINSTALL")
                 Timber.d("║ Marking remaining ${uninstallQueue.size} apps as failed")
 
-                failedPackages = failedPackages + uninstallQueue
+                failedPackages = stillInstalled(originalQueueSnapshot, pm::has)
+                succeededCount = originalQueueSnapshot.size - failedPackages.size
                 uninstallQueue = emptyList()
                 isUninstalling = false
                 isSelecting = false

@@ -1,5 +1,6 @@
 package com.rejowan.multiappuninstaller.utils
 
+import android.content.pm.PackageManager
 import android.content.pm.PackageInfo
 
 /**
@@ -8,3 +9,14 @@ import android.content.pm.PackageInfo
  */
 fun appsToUninstall(installed: List<PackageInfo>, selected: Set<String>): List<PackageInfo> =
     installed.filter { it.packageName in selected }
+
+/** The apps of a batch that the phone still has: cancelled, failed or never asked about. */
+fun stillInstalled(batch: List<String>, isInstalled: (String) -> Boolean): List<String> =
+    batch.filter(isInstalled)
+
+fun PackageManager.has(packageName: String): Boolean = try {
+    getApplicationInfo(packageName, 0)
+    true
+} catch (_: PackageManager.NameNotFoundException) {
+    false
+}

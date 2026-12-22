@@ -12,6 +12,13 @@ class BatchUninstallTest {
     private val installed = listOf(app("maps"), app("mail"), app("notes"))
 
     @Test
+    fun `what is still on the phone is named, however the batch ended`() {
+        val left = stillInstalled(listOf("maps", "mail")) { it == "mail" }
+
+        assertEquals(listOf("mail"), left)
+    }
+
+    @Test
     fun `every selected app is listed, whatever a search is showing`() {
         val list = appsToUninstall(installed, setOf("maps", "notes"))
 
