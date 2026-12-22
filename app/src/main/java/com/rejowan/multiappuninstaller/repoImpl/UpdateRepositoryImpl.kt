@@ -37,7 +37,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 class UpdateRepositoryImpl(
-    private val prefHelper: UpdatePrefHelper
+    private val prefHelper: UpdatePrefHelper,
+    private val connect: (URL) -> HttpURLConnection = { it.openConnection() as HttpURLConnection }
 ) : UpdateRepository {
 
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
@@ -82,7 +83,8 @@ class UpdateRepositoryImpl(
                 _updateState.value = UpdateState.Error(e.message ?: "Unknown error")
             }
         )
-        prefHelper.setLastCheckTime(System.currentTimeMillis())
+        // A check that failed does not count, so the next start of the app tries again.
+        if (result.isSuccess) prefHelper.setLastCheckTime(System.currentTimeMillis())
     }
 
     override fun dismissUpdate() {
@@ -111,7 +113,7 @@ class UpdateRepositoryImpl(
         withContext(Dispatchers.IO) {
             try {
                 val url = URL("https://api.github.com/repos/$OWNER/$REPO/releases/latest")
-                val connection = url.openConnection() as HttpURLConnection
+                val connection = connect(url)
                 connection.requestMethod = "GET"
                 connection.setRequestProperty("Accept", "application/vnd.github+json")
                 connection.setRequestProperty("User-Agent", "MultiAppUninstaller-Android")
