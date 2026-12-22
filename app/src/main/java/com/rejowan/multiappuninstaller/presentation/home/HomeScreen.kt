@@ -18,6 +18,7 @@
 
 package com.rejowan.multiappuninstaller.presentation.home
 
+import com.rejowan.multiappuninstaller.utils.appsToUninstall
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -449,6 +450,7 @@ fun HomeScreen(
 
                 SelectionBottomBar(
                     visible = isSelecting,
+                    hiddenCount = selectedApps.count { it !in allVisiblePackages },
                     selectedCount = selectedApps.size,
                     totalCount = total,
                     allSelected = allSelected,
@@ -569,9 +571,9 @@ fun HomeScreen(
         }
 
         if (showUninstallConfirm) {
-            val selectedAppInfos = filteredApps.filter { selectedApps.contains(it.packageName) }
+            val toUninstall = appsToUninstall(appList, selectedApps)
             ConfirmUninstallDialog(
-                selectedPackages = selectedAppInfos,
+                selectedPackages = toUninstall,
                 onDismiss = { showUninstallConfirm = false },
                 onConfirmUninstall = {
                     showUninstallConfirm = false
@@ -581,18 +583,7 @@ fun HomeScreen(
                         Timber.d("║ Total apps selected: ${selectedApps.size}")
                         Timber.d("║ Selected packages: $selectedApps")
 
-                        uninstallQueue = selectedApps.filter { packageName ->
-                            try {
-                                val appInfo = pm.getApplicationInfo(packageName, 0)
-                                (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) == 0
-                            } catch (_: PackageManager.NameNotFoundException) {
-                                Timber.d("║ ⚠️ Package not found: $packageName")
-                                false
-                            }
-                        }
-
-                        Timber.d("║ Non-system apps to uninstall: ${uninstallQueue.size}")
-                        Timber.d("║ Uninstall queue: $uninstallQueue")
+                        uninstallQueue = toUninstall.map { it.packageName }
 
                         // Save snapshot of original queue for final verification
                         originalQueueSnapshot = uninstallQueue
@@ -613,7 +604,7 @@ fun HomeScreen(
                             Timber.d("║ Lifecycle observer will handle launching apps")
                         } else {
                             Timber.d("║ ❌ No apps to uninstall (all are system apps)")
-                            viewModel.setError("Selected apps are system apps and cannot be uninstalled.")
+                            viewModel.setError("The selected apps are no longer installed.")
                             isSelecting = false
                             selectedApps = emptySet()
                         }

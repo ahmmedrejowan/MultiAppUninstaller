@@ -57,6 +57,7 @@ fun SelectionBottomBar(
     visible: Boolean,
     selectedCount: Int,
     totalCount: Int,
+    hiddenCount: Int = 0,
     allSelected: Boolean,
     onToggleSelectAll: () -> Unit,
     onCancel: () -> Unit,
@@ -106,9 +107,13 @@ fun SelectionBottomBar(
                             fontWeight = FontWeight.SemiBold,
                             color = selectionColor
                         )
-                        if (totalCount > 0) {
+                        if (totalCount > 0 || hiddenCount > 0) {
                             Text(
-                                text = "of $totalCount items",
+                                text = if (hiddenCount > 0) {
+                                    "$hiddenCount hidden by search"
+                                } else {
+                                    "of $totalCount items"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
