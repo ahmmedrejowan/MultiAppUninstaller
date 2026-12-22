@@ -543,7 +543,7 @@ fun HomeScreen(
         }
 
         if (showUninstallConfirm) {
-            val toUninstall = appsToUninstall(appList, selectedApps)
+            val toUninstall = appsToUninstall(appList, selectedApps, context.packageName)
             ConfirmUninstallDialog(
                 selectedPackages = toUninstall,
                 onDismiss = { showUninstallConfirm = false },

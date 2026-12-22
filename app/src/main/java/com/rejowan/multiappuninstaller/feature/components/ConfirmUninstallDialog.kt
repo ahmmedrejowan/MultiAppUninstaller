@@ -79,6 +79,17 @@ fun ConfirmUninstallDialog(
                 textAlign = TextAlign.Center,
             )
 
+            if (selectedPackages.any { it.packageName == context.packageName }) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = "This app is among them. It is removed last.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
             Spacer(Modifier.height(16.dp))
 
             Text(

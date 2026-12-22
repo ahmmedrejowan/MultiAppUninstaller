@@ -19,15 +19,24 @@ class BatchUninstallTest {
     }
 
     @Test
+    fun `this app is uninstalled last`() {
+        val apps = listOf(app("uninstaller"), app("maps"), app("mail"))
+
+        val list = appsToUninstall(apps, setOf("uninstaller", "maps", "mail"), "uninstaller")
+
+        assertEquals(listOf("maps", "mail", "uninstaller"), list.map { it.packageName })
+    }
+
+    @Test
     fun `every selected app is listed, whatever a search is showing`() {
-        val list = appsToUninstall(installed, setOf("maps", "notes"))
+        val list = appsToUninstall(installed, setOf("maps", "notes"), "uninstaller")
 
         assertEquals(listOf("maps", "notes"), list.map { it.packageName })
     }
 
     @Test
     fun `a selected app that has gone meanwhile is not listed`() {
-        val list = appsToUninstall(installed, setOf("mail", "removed"))
+        val list = appsToUninstall(installed, setOf("mail", "removed"), "uninstaller")
 
         assertEquals(listOf("mail"), list.map { it.packageName })
     }
