@@ -14,7 +14,6 @@ fun appsToUninstall(
     ownPackage: String
 ): List<PackageInfo> = installed
     .filter { it.packageName in selected }
-    .sortedBy { it.packageName == ownPackage }
 
 /** The apps of a batch that the phone still has: cancelled, failed or never asked about. */
 fun stillInstalled(batch: List<String>, isInstalled: (String) -> Boolean): List<String> =

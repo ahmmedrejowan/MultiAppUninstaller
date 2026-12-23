@@ -105,47 +105,39 @@ class ApkDownloadManager(private val context: Context) {
 
         ContextCompat.registerReceiver(context, receiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), ContextCompat.RECEIVER_NOT_EXPORTED)
 
-        // Ends once the download has succeeded, failed or been removed. The receiver is
-        // unregistered then, and also when the collector goes away.
-        try {
-            while (isActive && !isClosedForSend) {
-                val query = DownloadManager.Query().setFilterById(downloadId)
-                downloadManager.query(query)?.use { cursor ->
-                    if (!cursor.moveToFirst()) {
-                        // Removed from the download list, so cancelled
-                        trySend(DownloadState.Cancelled)
-                        close()
-                    } else {
-                        val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-                        val bytesDownloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-                        val bytesTotal = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+        while (isActive) {
+            val query = DownloadManager.Query().setFilterById(downloadId)
+            downloadManager.query(query)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val bytesDownloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val bytesTotal = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
 
-                        when (status) {
-                            DownloadManager.STATUS_RUNNING -> {
-                                val progress = if (bytesTotal > 0) ((bytesDownloaded * 100) / bytesTotal).toInt() else 0
-                                trySend(DownloadState.Downloading(progress, bytesDownloaded, bytesTotal))
-                            }
-                            DownloadManager.STATUS_SUCCESSFUL -> {
-                                val localUri = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
-                                val actualFile = localUri?.let { uri -> Uri.parse(uri).path?.let { File(it) } } ?: targetFile
-                                trySend(DownloadState.Completed(actualFile))
-                                close()
-                                return@use
-                            }
-                            DownloadManager.STATUS_FAILED -> {
-                                val reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
-                                trySend(DownloadState.Failed(getFailureReason(reason)))
-                                close()
-                                return@use
-                            }
+                    when (status) {
+                        DownloadManager.STATUS_RUNNING -> {
+                            val progress = if (bytesTotal > 0) ((bytesDownloaded * 100) / bytesTotal).toInt() else 0
+                            trySend(DownloadState.Downloading(progress, bytesDownloaded, bytesTotal))
+                        }
+                        DownloadManager.STATUS_SUCCESSFUL -> {
+                            val localUri = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
+                            val actualFile = localUri?.let { uri -> Uri.parse(uri).path?.let { File(it) } } ?: targetFile
+                            trySend(DownloadState.Completed(actualFile))
+                            close()
+                            return@use
+                        }
+                        DownloadManager.STATUS_FAILED -> {
+                            val reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                            trySend(DownloadState.Failed(getFailureReason(reason)))
+                            close()
+                            return@use
                         }
                     }
                 }
-                delay(PROGRESS_POLL_INTERVAL)
             }
+            delay(PROGRESS_POLL_INTERVAL)
+        }
 
-            awaitClose()
-        } finally {
+        awaitClose {
             try { context.unregisterReceiver(receiver) } catch (_: Exception) {}
         }
     }

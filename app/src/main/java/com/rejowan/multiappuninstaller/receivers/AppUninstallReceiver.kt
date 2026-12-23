@@ -33,8 +33,7 @@ class AppUninstallReceiver(private val onAppUninstalled: (String) -> Unit) : Bro
         }
 
         // An update also announces the old version as removed. The app is still there.
-        if (intent.action == Intent.ACTION_PACKAGE_REMOVED &&
-            !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+        if (intent.action == Intent.ACTION_PACKAGE_REMOVED 
         ) {
             val packageName = intent.data?.schemeSpecificPart
 

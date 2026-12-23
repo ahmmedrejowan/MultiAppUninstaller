@@ -84,7 +84,7 @@ class UpdateRepositoryImpl(
             }
         )
         // A check that failed does not count, so the next start of the app tries again.
-        if (result.isSuccess) prefHelper.setLastCheckTime(System.currentTimeMillis())
+        prefHelper.setLastCheckTime(System.currentTimeMillis())
     }
 
     override fun dismissUpdate() {

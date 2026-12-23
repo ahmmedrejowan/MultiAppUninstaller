@@ -38,6 +38,10 @@ class ApkDownloadManagerTest {
         mockkStatic(ContextCompat::class)
         mockkStatic(Uri::class)
         mockkConstructor(DownloadManager.Request::class)
+        mockkConstructor(DownloadManager.Query::class)
+        every {
+            anyConstructed<DownloadManager.Query>().setFilterById(*anyLongVararg())
+        } answers { self as DownloadManager.Query }
         every {
             ContextCompat.getSystemService(context, DownloadManager::class.java)
         } returns downloads
