@@ -418,12 +418,14 @@ fun HomeScreen(
             bottomBar = {
                 val total = filteredApps.size
                 val allVisiblePackages = filteredApps.map { it.packageName }.toSet()
+                // Counted as the confirmation will list them
+                val chosen = appsToUninstall(appList, selectedApps, context.packageName)
                 val allSelected = selectedApps.containsAll(allVisiblePackages) && allVisiblePackages.isNotEmpty()
 
                 SelectionBottomBar(
                     visible = isSelecting,
-                    hiddenCount = selectedApps.count { it !in allVisiblePackages },
-                    selectedCount = selectedApps.size,
+                    hiddenCount = chosen.count { it.packageName !in allVisiblePackages },
+                    selectedCount = chosen.size,
                     totalCount = total,
                     allSelected = allSelected,
                     onToggleSelectAll = {
